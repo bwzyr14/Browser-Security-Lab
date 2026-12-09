@@ -1,23 +1,38 @@
-from flask import Flask, jsonify, request
+
+from flask import Flask, jsonify, request, send_from_directory
 from datetime import datetime, timezone
+from pathlib import Path
 import json
 
 app = Flask(__name__)
 
+# مجلد المشروع
+BASE_DIR = Path(__file__).resolve().parent
+
+
+# الصفحة الرئيسية
 @app.route("/")
 def home():
-    return jsonify({
-        "project": "Browser Security Lab",
-        "status": "running"
-    })
+    return send_from_directory(BASE_DIR, "index.html")
 
-@app.route("/api/test")
+
+# تقديم ملفات CSS و JavaScript
+@app.route("/<path:filename>")
+def frontend(filename):
+    return send_from_directory(BASE_DIR, filename)
+
+
+# اختبار عمل API
+@app.route("/api/test", methods=["GET"])
 def test():
     return jsonify({
         "result": "success",
+        "server": "Kali Linux",
         "message": "API is working"
     })
 
+
+# استقبال نتائج الاختبار التجريبية
 @app.route("/api/results", methods=["POST"])
 def receive_results():
 
@@ -37,8 +52,12 @@ def receive_results():
         )[:40]
     }
 
-    with open("results.jsonl", "a", encoding="utf-8") as file:
-        file.write(json.dumps(record, ensure_ascii=False) + "\n")
+    results_file = BASE_DIR / "results.jsonl"
+
+    with open(results_file, "a", encoding="utf-8") as file:
+        file.write(
+            json.dumps(record, ensure_ascii=False) + "\n"
+        )
 
     print("[+] New test result received")
 
@@ -48,6 +67,7 @@ def receive_results():
     }), 201
 
 
+# تشغيل الخادم
 if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
